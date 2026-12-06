@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AIU Lab Air Quality Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1120; --card: #111827; --bd: #1f2937; --tx: #e5e7eb; --mut: #9ca3af; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--tx); }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 14px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--bd); }
+    .ok { background: #064e3b; color: #6ee7b7; border-color: #10b981; }
+    .bad { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
+    .warn { background: #78350f; color: #fcd34d; border-color: #f59e0b; }
+    .banner { padding: 12px 16px; border-radius: 10px; font-weight: 700; text-align: center; border: 1px solid; }
+    .err { display: none; padding: 10px 14px; border-radius: 8px; background: #450a0a; border: 1px solid #ef4444; color: #fecaca; font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 14px 16px; }
+    .card.high { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239,68,68,.35); }
+    .card.high .val { color: #f87171; }
+    .lbl { color: var(--mut); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+    .val { font-size: 1.9rem; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .sub { color: var(--mut); font-size: .8rem; margin-top: 4px; }
+    .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; font-size: .9rem; }
+    .chart-box { position: relative; height: 290px; }
+    .ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { border: 1px solid #374151; background: #1f2937; color: #f9fafb; padding: 9px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button:hover { filter: brightness(1.15); }
+    #btn-on { background: #991b1b; border-color: #ef4444; } #btn-off { background: #065f46; border-color: #10b981; } #btn-auto { background: #1d4ed8; border-color: #3b82f6; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>AIU Lab Air Quality Monitor</h1>
+      <span id="mqtt-badge" class="pill bad">MQTTS :8883 Disconnected</span>
+    </header>
+    <div id="alert-banner" class="banner ok">AIR QUALITY NORMAL</div>
+    <div id="err-box" class="err"></div>
+    <section class="grid">
+      <div id="card-dust" class="card"><div class="lbl">Dust (ug/m3)</div><div id="v-dust" class="val">--</div><div id="t-dust" class="sub">Threshold: 500 ug/m3</div></div>
+      <div id="card-temp" class="card"><div class="lbl">Temperature (°C)</div><div id="v-temp" class="val">--</div><div id="t-temp" class="sub">Threshold: 30 °C</div></div>
+      <div class="card"><div class="lbl">Humidity (%RH)</div><div id="v-hum" class="val">--</div><div class="sub">DHT11 Digital Sensor</div></div>
+      <div class="card">
+        <div class="lbl">Actuators &amp; I2C Bus</div>
+        <div class="acts">
+          <span>Fan/Relay: <strong id="v-fan">--</strong></span><span>Buzzer: <strong id="v-buz">--</strong></span>
+          <span>RGB LED: <span id="v-led" class="pill ok">GREEN</span></span><span>I2C LCD: <strong id="v-i2c">--</strong></span>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="lbl" style="margin-bottom:8px">Live Telemetry Trend (Last 60 Readings)</div>
+      <div class="chart-box"><canvas id="airChart"></canvas></div>
+    </section>
+    <section class="card ctrl">
+      <div><div class="lbl">Manual Downlink Control (R7)</div><div style="margin-top:6px">Mode: <span id="mode-badge" class="pill ok">AUTO (R8)</span></div></div>
+      <div class="btns">
+        <button id="btn-on" onclick="sendControl('ON')">Force Fan ON</button>
+        <button id="btn-off" onclick="sendControl('OFF')">Force Fan OFF</button>
+        <button id="btn-auto" onclick="sendControl('AUTO')">Return to Auto (R8)</button>
+      </div>
+    </section>
+  </div>
+  <script>
+    const el = (id) => document.getElementById(id);
+    const chart = new Chart(el('airChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Dust (ug/m3)', data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.15)', yAxisID: 'y', tension: .25 },
+          { label: 'Temp (°C)', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,.15)', yAxisID: 'y1', tension: .25 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { labels: { color: '#e5e7eb' } } },
+        scales: {
+          x: { ticks: { color: '#9ca3af', maxTicksLimit: 10 }, grid: { color: '#1f2937' } },
+          y: { position: 'left', ticks: { color: '#f59e0b' }, grid: { color: '#1f2937' }, title: { display: true, text: 'ug/m3', color: '#f59e0b' } },
+          y1: { position: 'right', ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false }, title: { display: true, text: '°C', color: '#38bdf8' } }
+        }
+      }
+    });
+
+    function render(data) {
+      const { latest, history = [], state = {}, override = {}, thresholds = { dust: 500, temp: 30 }, mqttConnected } = data;
+      el('mqtt-badge').textContent = mqttConnected ? 'MQTTS :8883 Connected' : 'MQTTS :8883 Disconnected';
+      el('mqtt-badge').className = `pill ${mqttConnected ? 'ok' : 'bad'}`;
+      el('alert-banner').textContent = state.alert ? 'ALERT: HIGH POLLUTION OR TEMP — FAN & ALARM ON' : 'AIR QUALITY NORMAL';
+      el('alert-banner').className = `banner ${state.alert ? 'bad' : 'ok'}`;
+
+      const dust = latest?.dust, temp = latest?.temp, hum = latest?.humidity;
+      el('v-dust').textContent = dust ?? '--';
+      el('v-temp').textContent = temp ?? '--';
+      el('v-hum').textContent = hum ?? '--';
+      el('t-dust').textContent = `Threshold: ${thresholds.dust} ug/m3`;
+      el('t-temp').textContent = `Threshold: ${thresholds.temp} °C`;
+      el('card-dust').className = `card ${dust != null && Number(dust) > thresholds.dust ? 'high' : ''}`;
+      el('card-temp').className = `card ${temp != null && Number(temp) > thresholds.temp ? 'high' : ''}`;
+
+      el('v-fan').textContent = state.relay ? 'ON' : 'OFF';
+      el('v-buz').textContent = state.buzzer ? 'ON' : 'OFF';
+      const led = state.led === 'RED' ? 'RED' : 'GREEN';
+      el('v-led').textContent = led;
+      el('v-led').className = `pill ${led === 'RED' ? 'bad' : 'ok'}`;
+      el('v-i2c').textContent = latest?.i2c_status || '--';
+
+      el('mode-badge').textContent = override.active ? `MANUAL OVERRIDE (${override.command})` : 'AUTO (R8)';
+      el('mode-badge').className = `pill ${override.active ? 'warn' : 'ok'}`;
+
+      chart.data.labels = history.map((r) => (r.ts ? new Date(r.ts).toLocaleTimeString([], { hour12: false }) : ''));
+      chart.data.datasets[0].data = history.map((r) => r.dust);
+      chart.data.datasets[1].data = history.map((r) => r.temp);
+      chart.update('none');
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/data');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        render(await res.json());
+        el('err-box').style.display = 'none';
+      } catch (err) {
+        el('err-box').textContent = `Dashboard poll error: ${err.message}`;
+        el('err-box').style.display = 'block';
+      }
+    }
+
+    async function sendControl(command) {
+      try {
+        const res = await fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await refresh();
+      } catch (err) {
+        el('err-box').textContent = `Control error: ${err.message}`;
+        el('err-box').style.display = 'block';
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>
