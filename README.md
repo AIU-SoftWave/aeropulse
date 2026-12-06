@@ -12,6 +12,7 @@
 | `@yomnaElmenawy` | Frontend · Visual Kit Simulator, Live Dashboard & Interactive Wiring UI |
 | `@Slim-Hady` | Edge Firmware · Raspberry Pi HAL (`SimAdapter` ↔ `RPiAdapter`), MQTT & `systemd` |
 | `@mostafaelbhary` | Hardware & QA · HAT Wiring, Physical Bring-Up, CI Tests, Security & Energy Eval |
+| `@Mostafa-abozead` | Infrastructure & Security · Mosquitto TLS/ACLs, `compose.yaml` Stack, Python CI & R9 Security Audit |
 
 ## Quick Start (Visual Simulation — 3 Steps)
 
