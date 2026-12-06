@@ -1,0 +1,29 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# TLS Certificates & Mosquitto Credentials
+certs/
+*.key
+*.crt
+*.pem
+*.csr
+*.srl
+mosquitto/config/passwd
+
+# Node.js & Runtime Storage
+node_modules/
+package-lock.json
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python & OS Artifacts
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
