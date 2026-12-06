@@ -1,0 +1,22 @@
+* text=auto
+
+# Enforce LF line endings on scripts, containers, configs, and docs
+*.sh            text eol=lf
+Dockerfile*     text eol=lf
+*.yaml          text eol=lf
+*.yml           text eol=lf
+*.json          text eol=lf
+*.md            text eol=lf
+*.py            text eol=lf
+*.puml          text eol=lf
+*.css           text eol=lf
+*.js            text eol=lf
+*.html          text eol=lf
+
+# Binary assets
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.pdf           binary
+*.pptx          binary
+*.docx          binary

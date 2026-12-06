@@ -1,0 +1,33 @@
+# ==============================================================================
+# CODEOWNERS — AeroPulse Core Team (@AIU-SOFTWAVE/aeropulse-core)
+# Uses GitHub @handles only (zero personal emails per privacy hygiene).
+# ==============================================================================
+
+# Governance, CI, Agent Customizations & Core Architecture
+/LICENSE                        @AbooSalh
+/CONTRIBUTING.md                @AbooSalh
+/SECURITY.md                    @AbooSalh
+/.github/                       @AbooSalh
+/AGENTS.md                      @AbooSalh
+/.agents/                       @AbooSalh
+
+# Backend, Rules Engine, Mosquitto TLS & Docker Compose
+/compose.yaml                   @AbooSalh
+/mosquitto/                     @AbooSalh
+/backend/*.py                   @AbooSalh
+/backend/Dockerfile             @AbooSalh
+/backend/requirements.txt       @AbooSalh
+
+# Visual Kit Simulator, Live Dashboard & Interactive Wiring UI
+/backend/static/                @yomnaElmenawy @AbooSalh
+/docs/STAGE_BY_STAGE_ROADMAP.md @yomnaElmenawy @AbooSalh
+
+# Raspberry Pi Firmware, HAL & Deployment Service
+/pi_node/                       @Slim-Hady @AbooSalh
+/scripts/install_pi_service.sh  @Slim-Hady @AbooSalh
+
+# Hardware Wiring, Testing, Security Audit & Energy Evaluation
+/docs/WIRING_GUIDE.md           @mostafaelbhary @Slim-Hady
+/tests/                         @mostafaelbhary @AbooSalh
+/scripts/check_rpi_hardware.py  @mostafaelbhary @Slim-Hady
+/scripts/verify_tls_security.py @mostafaelbhary @AbooSalh

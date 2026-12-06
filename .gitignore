@@ -1,0 +1,47 @@
+# ==============================================================================
+# AeroPulse (.gitignore) — Zero Secrets, Zero Handouts, Clean Repository
+# ==============================================================================
+
+# Real environment files & secrets (ONLY .env.example may be tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+*.srl
+certs/
+mosquitto/config/passwd
+
+# Course handouts & raw lab photos (never publish to public repo)
+CSE464_*.pdf
+Avilable Components/
+Available Components/
+
+# Runtime time-series database & generated data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
