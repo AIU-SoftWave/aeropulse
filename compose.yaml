@@ -1,0 +1,82 @@
+# ==============================================================================
+# AeroPulse Local Edge Stack (Mosquitto TLS + FastAPI Backend + Simulated Pi)
+# Bootstrap first: python3 scripts/setup.py
+# Start stack:     docker compose -f compose.yaml up -d --build
+# ==============================================================================
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./certs:/mosquitto/certs:ro
+    healthcheck:
+      test: ["CMD", "sh", "-c", "nc -z 127.0.0.1 8883"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped
+    networks:
+      - aeropulse-net
+
+  backend:
+    build: ./backend
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_CA_CERT: /certs/ca.crt
+      DB_PATH: /app/data/aeropulse.db
+      DEVICE_ID: ${DEVICE_ID:-pi-01}
+    volumes:
+      - ./certs:/certs:ro
+      - ./data:/app/data
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - aeropulse-net
+
+  pi-node:
+    build: ./pi_node
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_CA_CERT: /certs/ca.crt
+      HARDWARE_MODE: ${HARDWARE_MODE:-sim}
+      DEVICE_ID: ${DEVICE_ID:-pi-01}
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - aeropulse-net
+
+networks:
+  aeropulse-net:
+    driver: bridge
