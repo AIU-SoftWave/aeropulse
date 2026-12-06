@@ -11,11 +11,12 @@
 /AGENTS.md                      @AbooSalh
 /.agents/                       @AbooSalh
 
-# Backend, Rules Engine, Mosquitto TLS & Docker Compose
-/compose.yaml                   @AbooSalh
-/mosquitto/                     @AbooSalh
+# Backend, Rules Engine, Mosquitto TLS, CI & Docker Compose
+/compose.yaml                   @Mostafa-abozead @AbooSalh
+/mosquitto/                     @Mostafa-abozead @AbooSalh
+/scripts/setup.py               @Mostafa-abozead @AbooSalh
 /backend/*.py                   @AbooSalh
-/backend/Dockerfile             @AbooSalh
+/backend/Dockerfile             @AbooSalh @Mostafa-abozead
 /backend/requirements.txt       @AbooSalh
 
 # Visual Kit Simulator, Live Dashboard & Interactive Wiring UI
@@ -28,6 +29,6 @@
 
 # Hardware Wiring, Testing, Security Audit & Energy Evaluation
 /docs/WIRING_GUIDE.md           @mostafaelbhary @Slim-Hady
-/tests/                         @mostafaelbhary @AbooSalh
+/tests/                         @Mostafa-abozead @mostafaelbhary
 /scripts/check_rpi_hardware.py  @mostafaelbhary @Slim-Hady
-/scripts/verify_tls_security.py @mostafaelbhary @AbooSalh
+/scripts/verify_tls_security.py @Mostafa-abozead @AbooSalh

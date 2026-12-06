@@ -34,11 +34,12 @@ Never assign pins reserved for SPI (`D07–D11`), I2C (`D02–D03`), UART (`D14�
 - **Buzzer:** `3V3`, `GND`, `D12` (PWM)
 - **RGB LED:** `GND`, `D05` (R), `D06` (G), `D13` (B)
 
-## 3. Team Ownership (`@AIU-SOFTWAVE/aeropulse-core`)
-- `@AbooSalh` — Architecture, Backend, Rules Engine, Mosquitto TLS, CI/Governance
-- `@yomnaElmenawy` — Visual Kit Simulator, Live Dashboard, Interactive Wiring UI, Report
-- `@Slim-Hady` — Raspberry Pi Firmware, HAL (`SimAdapter` + `RPiAdapter`), MQTT Client, `systemd`
-- `@mostafaelbhary` — HAT Hardware Wiring, Physical Bring-Up, Pytest CI, Security & Energy Eval
+## 3. Team Ownership (`@AIU-SOFTWAVE/aeropulse-core` — 5 Members)
+- `@AbooSalh` — Team Lead · Architecture, Backend, AQI Rules Engine & Governance
+- `@Mostafa-abozead` — Security & Infra · Mosquitto TLS/ACLs, Docker `compose.yaml`, Pytest CI & R9 Security Audit
+- `@yomnaElmenawy` — Frontend · Visual Kit Simulator, Live Dashboard, Interactive Wiring UI & IEEE Report
+- `@Slim-Hady` — Edge Firmware · MQTT Spec, Raspberry Pi HAL (`SimAdapter` + `RPiAdapter`), Sensor Calibration & `systemd`
+- `@mostafaelbhary` — Hardware & Eval · HAT Wiring, Bus Check, Actuators, Real Energy (R10) & Latency/Accuracy Eval
 
 ## 4. Essential Commands
 ```bash

@@ -39,4 +39,4 @@ git commit -m "<type>(<scope>): <imperative summary>"
 git push -u origin <branch-name>
 gh pr create --fill --body "Closes #<issue-num>"
 ```
-Request review from the relevant `CODEOWNERS` teammate (`@AbooSalh`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`).
+Request review from the relevant `CODEOWNERS` teammate (`@AbooSalh`, `@Mostafa-abozead`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`).
