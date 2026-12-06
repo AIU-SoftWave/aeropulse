@@ -3,7 +3,7 @@
 AeroPulse Guided-Project GitHub Seeder (AIU-SOFTWAVE/aeropulse)
 
 Idempotently creates:
-  1. GitHub Organization Team (@AIU-SOFTWAVE/aeropulse-core) & 4 memberships
+  1. GitHub Organization Team (@AIU-SOFTWAVE/aeropulse-core) & 5 memberships
   2. Domain area:* labels
   3. 6 Milestones (M1-M6) on a 4-week sprint schedule
   4. 22 fully detailed, beginner-friendly Guided-Project Issues
@@ -28,6 +28,7 @@ TEAM_NAME = "AeroPulse Core"
 TEAM_SLUG = "aeropulse-core"
 TEAM_MEMBERS = [
     ("AbooSalh", "maintainer"),
+    ("Mostafa-abozead", "member"),
     ("yomnaElmenawy", "member"),
     ("Slim-Hady", "member"),
     ("mostafaelbhary", "member"),
@@ -104,7 +105,7 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
             "Create `docs/REQUIREMENTS.md` containing Problem Statement, Target Users (university lab students & instructors), and Goals.",
             "Map every single requirement **R1–R10** to AeroPulse's exact hardware/software design and measurable acceptance test.",
             "Document non-functional targets: telemetry interval (`2s`), closed-loop command latency (`< 500 ms` local LAN), offline local failsafe (`15s`), and zero hardcoded secrets.",
-            "Define the 4 team roles (`@AbooSalh`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`) so every teammate owns clear demo talking points.",
+            "Define the 5 team roles (`@AbooSalh`, `@Mostafa-abozead`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`) so every teammate owns clear demo talking points.",
         ],
         "files": ["docs/REQUIREMENTS.md"],
         "verify": [
@@ -197,7 +198,7 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "num": 5,
         "milestone": "M2",
         "title": "[M2] Provision Mosquitto TLS 1.2/1.3 certs, non-default auth & least-privilege ACLs (R9)",
-        "assignee": "AbooSalh",
+        "assignee": "Mostafa-abozead",
         "labels": ["type:infra", "priority:P0-blocker", "area:security"],
         "blocked_by": [3],
         "branch": "infra/5-mosquitto-tls-security",
@@ -225,14 +226,14 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "num": 6,
         "milestone": "M2",
         "title": "[M2] Build Docker compose.yaml stack (mosquitto, backend, pi-node)",
-        "assignee": "AbooSalh",
+        "assignee": "Mostafa-abozead",
         "labels": ["type:infra", "priority:P0-blocker", "area:deployment"],
         "blocked_by": [5],
         "branch": "infra/6-docker-compose-stack",
         "commit": "infra(docker): add compose.yaml orchestrating mosquitto, backend, and pi-node",
         "req": "R6 (Local Edge Backend), Reproducible Team Dev Environment",
         "concept": (
-            "**Docker Compose** lets all 4 teammates start the exact same Mosquitto TLS broker, FastAPI backend, SQLite storage, "
+            "**Docker Compose** lets all 5 teammates start the exact same Mosquitto TLS broker, FastAPI backend, SQLite storage, "
             "and simulated Raspberry Pi node with a single command (`docker compose -f compose.yaml up --build`) regardless of whether they use Windows, macOS, or Linux. "
             "We name the file `compose.yaml` so our CI Hygiene workflow automatically validates it."
         ),
@@ -524,7 +525,7 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "num": 17,
         "milestone": "M5",
         "title": "[M5] Add automated Python CI workflow (pytest + ruff + TLS setup check)",
-        "assignee": "mostafaelbhary",
+        "assignee": "Mostafa-abozead",
         "labels": ["type:test", "priority:P1-core", "area:evaluation"],
         "blocked_by": [7, 9],
         "branch": "test/17-python-ci-workflow",
@@ -548,7 +549,7 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "num": 18,
         "milestone": "M5",
         "title": "[M5] Run R9 security audit (TLS handshake, rejected plaintext/anon/ACL bypass evidence)",
-        "assignee": "mostafaelbhary",
+        "assignee": "Mostafa-abozead",
         "labels": ["type:test", "priority:P1-core", "area:security"],
         "blocked_by": [5, 16],
         "branch": "test/18-security-audit",
@@ -599,7 +600,7 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "num": 20,
         "milestone": "M5",
         "title": "[M5] Evaluate latency, packet loss & sensor accuracy with exported CSV charts",
-        "assignee": "yomnaElmenawy",
+        "assignee": "mostafaelbhary",
         "labels": ["type:test", "priority:P1-core", "area:evaluation"],
         "blocked_by": [11, 16],
         "branch": "test/20-system-evaluation",
@@ -660,18 +661,18 @@ GUIDED_ISSUES: list[dict[str, Any]] = [
         "req": "Final Deliverables: IEEE Conference Format Report (15%) & 10-Min Live Demo + Q&A (10%)",
         "concept": (
             "The final IEEE paper (6–8 pages) must follow all 10 required sections from `CSE464_CourseProject.pdf` and transparently "
-            "cite all libraries, tutorials, and AI tools used. Rehearsing a timed 10-minute demo script ensures every one of the 4 "
+            "cite all libraries, tutorials, and AI tools used. Rehearsing a timed 10-minute demo script ensures every one of the 5 "
             "teammates can confidently answer technical questions about their layer."
         ),
         "steps": [
             "Assemble the 10-section IEEE paper using artifacts already created across M1–M5 (Architecture diagrams, Wiring table, MQTT/Wi-Fi trade-off table, Dashboard screenshots, TLS audit, Energy table, Evaluation plots).",
             "Include transparent citations for libraries (`FastAPI`, `paho-mqtt`, `Chart.js`, `Eclipse Mosquitto`, `gpiozero`) and AI assistance.",
-            "Rehearse the timed 10-minute demo script: 2 min Architecture (`@AbooSalh`) → 2 min Hardware & Wiring (`@mostafaelbhary`) → 3 min Live Closed-Loop Dust/Humidity Demo & Manual Override (`@Slim-Hady` + `@yomnaElmenawy`) → 3 min Security, Energy & Evaluation Q&A.",
+            "Rehearse the timed 10-minute demo script: 2 min Architecture (`@AbooSalh`) → 2 min Hardware & Wiring (`@mostafaelbhary`) → 2 min TLS Security, Docker & CI (`@Mostafa-abozead`) → 2 min Live Closed-Loop Demo & Dashboard (`@Slim-Hady` + `@yomnaElmenawy`) → 2 min Energy & Q&A.",
         ],
         "files": ["docs/DEMO_RUNBOOK.md"],
         "verify": [
             "Report matches IEEE 2-column conference format, 6–8 pages, all 10 sections complete.",
-            "Every team member (`@AbooSalh`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`) can explain any part of the stack.",
+            "Every team member (`@AbooSalh`, `@Mostafa-abozead`, `@yomnaElmenawy`, `@Slim-Hady`, `@mostafaelbhary`) can explain any part of the stack.",
         ],
     },
 ]
@@ -823,27 +824,44 @@ def ensure_milestones(full_repo: str, dry_run: bool) -> dict[str, int]:
     return mapping
 
 
-def ensure_issues(full_repo: str, milestone_map: dict[str, int], dry_run: bool) -> dict[int, tuple[int, str]]:
-    print("==> [4/6] Creating 22 Guided-Project Issues...")
+def ensure_issues(
+    full_repo: str,
+    milestone_map: dict[str, int],
+    dry_run: bool,
+    *,
+    update_existing: bool = False,
+) -> dict[int, tuple[int, str]]:
+    print("==> [4/6] Creating/syncing 22 Guided-Project Issues...")
     if dry_run:
         return {i["num"]: (i["num"], f"https://github.com/{full_repo}/issues/{i['num']}") for i in GUIDED_ISSUES}
 
     existing_raw = run(["gh", "api", f"repos/{full_repo}/issues?state=all&per_page=100"]).stdout
     existing_by_title = {
-        it["title"]: (it["number"], it["html_url"])
+        it["title"]: (it["number"], it["html_url"], it.get("body") or "")
         for it in json.loads(existing_raw)
         if "pull_request" not in it
     }
 
     num_map: dict[int, tuple[int, str]] = {}
     for issue in GUIDED_ISSUES:
-        if issue["title"] in existing_by_title:
-            gh_num, url = existing_by_title[issue["title"]]
-            num_map[issue["num"]] = (gh_num, url)
-            print(f"  Exists #{gh_num}: {issue['title']}")
-            continue
-
         body = format_issue_body(issue)
+        if issue["title"] in existing_by_title:
+            gh_num, url, old_body = existing_by_title[issue["title"]]
+            num_map[issue["num"]] = (gh_num, url)
+            if update_existing and old_body.strip() != body.strip():
+                patch = {"body": body, "assignees": [issue["assignee"]]}
+                res = run(
+                    ["gh", "api", "--method", "PATCH", f"repos/{full_repo}/issues/{gh_num}", "--input", "-"],
+                    input_text=json.dumps(patch),
+                    check=False,
+                )
+                if res.returncode == 0:
+                    print(f"  Updated #{gh_num} (@{issue['assignee']}): {issue['title']}")
+                else:
+                    print(f"  WARN updating #{gh_num}: {res.stderr.strip()[:100]}")
+            else:
+                print(f"  Exists #{gh_num}: {issue['title']}")
+            continue
         payload = {
             "title": issue["title"],
             "body": body,
@@ -934,13 +952,19 @@ def main() -> int:
     parser.add_argument("--repo", default="aeropulse")
     parser.add_argument("--project-title", default="AeroPulse — IoT Delivery Board")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--sync-issues-only", action="store_true", help="Only update existing issue bodies & assignees where changed")
     args = parser.parse_args()
 
     full_repo = f"{args.owner}/{args.repo}"
+    if args.sync_issues_only:
+        ensure_issues(full_repo, {}, args.dry_run, update_existing=True)
+        print(f"\nSynced issue bodies at https://github.com/{full_repo}")
+        return 0
+
     ensure_org_team(args.owner, args.repo, args.dry_run)
     ensure_area_labels(full_repo, args.dry_run)
     m_map = ensure_milestones(full_repo, args.dry_run)
-    i_map = ensure_issues(full_repo, m_map, args.dry_run)
+    i_map = ensure_issues(full_repo, m_map, args.dry_run, update_existing=True)
     link_dependencies(full_repo, i_map, args.dry_run)
     attach_to_project_v2(args.owner, args.project_title, i_map, args.dry_run)
     print(f"\nDone! Seeded AeroPulse Guided Project at https://github.com/{full_repo}")

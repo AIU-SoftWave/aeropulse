@@ -8,10 +8,11 @@
 
 | Handle | Ownership Domain |
 | :--- | :--- |
-| `@AbooSalh` | Team Lead · Architecture, Backend, Rules Engine & TLS Security |
-| `@yomnaElmenawy` | Frontend · Visual Kit Simulator, Live Dashboard & Interactive Wiring UI |
-| `@Slim-Hady` | Edge Firmware · Raspberry Pi HAL (`SimAdapter` ↔ `RPiAdapter`), MQTT & `systemd` |
-| `@mostafaelbhary` | Hardware & QA · HAT Wiring, Physical Bring-Up, CI Tests, Security & Energy Eval |
+| `@AbooSalh` | Team Lead · Architecture, Backend & AQI Rules Engine |
+| `@Mostafa-abozead` | Security & Infra · Mosquitto TLS/ACLs, Docker Compose & CI |
+| `@yomnaElmenawy` | Frontend · Visual Kit Simulator, Live Dashboard & Final Report |
+| `@Slim-Hady` | Edge Firmware · MQTT Spec, Raspberry Pi HAL (`SimAdapter` ↔ `RPiAdapter`) & `systemd` |
+| `@mostafaelbhary` | Hardware & Eval · HAT Wiring, Physical Bring-Up, Energy (R10) & Evaluation |
 
 ## Quick Start (Visual Simulation — 3 Steps)
 
