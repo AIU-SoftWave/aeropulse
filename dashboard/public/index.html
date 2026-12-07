@@ -32,13 +32,20 @@
     button { border: 1px solid #374151; background: #1f2937; color: #f9fafb; padding: 9px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
     button:hover { filter: brightness(1.15); }
     #btn-on { background: #991b1b; border-color: #ef4444; } #btn-off { background: #065f46; border-color: #10b981; } #btn-auto { background: #1d4ed8; border-color: #3b82f6; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .twin-link { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid #22d3ee; border-radius: 8px; background: linear-gradient(135deg, rgba(34,211,238,.2), rgba(52,211,153,.12)); color: #cffafe; font-size: .86rem; font-weight: 700; text-decoration: none; box-shadow: 0 0 18px rgba(34,211,238,.16); transition: background .15s ease, transform .15s ease; }
+    .twin-link:hover { background: linear-gradient(135deg, rgba(34,211,238,.32), rgba(52,211,153,.2)); transform: translateY(-1px); }
+    .twin-link::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <h1>AIU Lab Air Quality Monitor</h1>
-      <span id="mqtt-badge" class="pill bad">MQTTS :8883 Disconnected</span>
+      <div class="header-right">
+        <span id="mqtt-badge" class="pill bad">MQTTS :8883 Disconnected</span>
+        <a class="twin-link" href="/3d/">3D Digital Twin</a>
+      </div>
     </header>
     <div id="alert-banner" class="banner ok">AIR QUALITY NORMAL</div>
     <div id="err-box" class="err"></div>
