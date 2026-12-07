@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta
+    name="description"
+    content="AIU Lab Air Quality 3D Digital Twin: guided Raspberry Pi 4 + Hanback HAT build walkthrough, live MQTTS telemetry, and a free 3D component explorer."
+  />
+  <title>AIU Lab Air Quality · 3D Digital Twin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body class="mode-guided">
+  <!-- =========================================================
+       3D VIEWPORT
+       ========================================================= -->
+  <div id="viewport-wrap" class="viewport-wrap" aria-label="AIU lab 3D digital twin viewport">
+    <canvas
+      id="twin-canvas"
+      class="twin-canvas"
+      aria-label="Interactive 3D model of the AIU lab air-quality build"
+    ></canvas>
+    <div id="hover-tooltip" class="hover-tooltip hidden" role="tooltip" aria-hidden="true"></div>
+    <div class="viewport-status" aria-hidden="true">
+      <span class="scene-pulse"></span>
+      <span>SCENE ONLINE</span>
+      <span class="viewport-divider"></span>
+      <span>MQTTS :8883</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOP BAR
+       ========================================================= -->
+  <header id="top-bar" class="top-bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="6.5" y="6.5" width="11" height="11" rx="2.2" />
+          <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" />
+          <path d="M10 10h4v4h-4z" />
+        </svg>
+      </span>
+      <div class="brand-copy">
+        <h1 class="brand-title">
+          AIU Lab Air Quality
+          <span class="brand-sep">·</span>
+          <span class="brand-twin">3D Digital Twin</span>
+        </h1>
+        <p class="brand-subtitle">Guided hardware build · Hanback IoT HAT · MQTTS telemetry</p>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="group" aria-label="Digital twin experience mode">
+      <button
+        id="btn-mode-guided"
+        class="mode-btn is-active"
+        type="button"
+        aria-pressed="true"
+      >
+        <span class="mode-num">1</span>
+        <span class="mode-label mode-label-full">Guided Video Tutorial</span>
+        <span class="mode-label mode-label-short">Guided</span>
+      </button>
+      <button
+        id="btn-mode-free"
+        class="mode-btn"
+        type="button"
+        aria-pressed="false"
+      >
+        <span class="mode-num">2</span>
+        <span class="mode-label mode-label-full">Free 3D Explorer</span>
+        <span class="mode-label mode-label-short">Explorer</span>
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-skip-3d" class="btn btn-skip" type="button" title="Skip the guided tutorial and open the free 3D explorer">
+        Skip to 3D Explorer <span class="arrow" aria-hidden="true">→</span>
+      </button>
+
+      <div class="action-cluster" role="group" aria-label="Scene controls">
+        <button id="btn-sound" class="btn btn-toggle is-on" type="button" aria-pressed="true" title="Buzzer and voiceover sound on or off">
+          <span class="toggle-dot"></span>Sound: ON
+        </button>
+        <button id="btn-wires" class="btn btn-toggle is-on" type="button" aria-pressed="true" title="Show or hide jumper wires">
+          <span class="toggle-dot"></span>Wires: ON
+        </button>
+        <button id="btn-sync-backend" class="btn btn-toggle" type="button" aria-pressed="false" title="Sync live MQTTS backend telemetry">
+          <span class="toggle-dot"></span>Live Backend
+          <span id="backend-sync-badge" class="sync-badge">OFF</span>
+        </button>
+        <button id="btn-reset-cam" class="btn btn-icon" type="button" title="Reset camera to the default overview" aria-label="Reset camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66" />
+            <path d="M20 4v7h-7" />
+          </svg>
+          <span class="btn-text">Reset</span>
+        </button>
+      </div>
+
+      <a href="/" id="link-dashboard" class="btn btn-dashboard">
+        <span class="dashboard-dot" aria-hidden="true"></span>
+        Live Dashboard
+      </a>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       LEFT PARTS DRAWER
+       ========================================================= -->
+  <aside id="parts-drawer" class="dock dock-left parts-drawer" aria-label="Lab component library">
+    <div class="dock-head">
+      <div class="dock-heading">
+        <p class="dock-kicker">Build Inventory</p>
+        <h2 class="dock-title">Lab Parts</h2>
+      </div>
+      <button
+        id="btn-toggle-parts"
+        class="icon-btn dock-toggle"
+        type="button"
+        aria-label="Collapse parts drawer"
+        aria-expanded="true"
+        title="Collapse parts drawer"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-hint">
+      <span class="hint-dot"></span>
+      <span>Select a module to inspect it in 3D</span>
+    </div>
+
+    <div id="parts-list" class="parts-list" aria-live="polite" aria-label="Lab parts"></div>
+
+    <div class="drawer-foot">
+      <span><strong>10</strong> modules</span>
+      <span class="foot-divider"></span>
+      <span><strong>26</strong> jumpers</span>
+      <span class="foot-divider"></span>
+      <span>R1–R9</span>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       RIGHT INSPECTOR / SIDE PANEL
+       ========================================================= -->
+  <aside id="side-panel" class="dock dock-right side-panel" aria-label="Digital twin inspector">
+    <div class="dock-head">
+      <div class="dock-heading">
+        <p class="dock-kicker">Inspector</p>
+        <h2 class="dock-title" id="inspector-mode-title">Build Inspector</h2>
+      </div>
+      <button
+        id="btn-toggle-right"
+        class="icon-btn dock-toggle"
+        type="button"
+        aria-label="Collapse inspector panel"
+        aria-expanded="true"
+        title="Collapse inspector panel"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- GUIDED MODE ========================================== -->
+    <section id="guided-panel" class="panel-view guided-panel" aria-label="Guided tutorial step">
+      <div class="guided-head">
+        <span id="guided-step-badge" class="step-badge">Step 1 of 11</span>
+        <span class="guided-duration">12s</span>
+      </div>
+      <h2 id="guided-title" class="guided-title">
+        Meet the Lab Brain (Raspberry Pi 4 + Hanback HAT)
+      </h2>
+
+      <article class="info-card why-card" aria-labelledby="guided-why-heading">
+        <div class="card-heading">
+          <span class="card-icon cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 10.5v5M12 7.5h.01" />
+            </svg>
+          </span>
+          <h3 id="guided-why-heading">Where &amp; Why</h3>
+        </div>
+        <p id="guided-why">
+          Start with the Pi and HAT alone on the bench. The HAT labels every pin for us:
+          D04 is BCM GPIO 4, D17 is BCM GPIO 17, and A0 is the analog input we will use
+          for dust. Keeping the Pi flat and the HAT fully seated means every later
+          jumper has a clear, numbered home.
+        </p>
+      </article>
+
+      <aside class="safety-callout" aria-labelledby="guided-safety-heading">
+        <div class="card-heading">
+          <span class="card-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3.5L21 20H3L12 3.5z" />
+              <path d="M12 9.5v4.5M12 17h.01" />
+            </svg>
+          </span>
+          <h3 id="guided-safety-heading">Safety Callout</h3>
+        </div>
+        <p id="guided-safety">
+          Power the Pi from its official 5 V USB-C supply, never from the 3V3 header.
+          GPIO pins are 3.3 V logic only.
+        </p>
+      </aside>
+
+      <section class="wiring-section" aria-labelledby="guided-wiring-heading">
+        <div class="section-head">
+          <h3 id="guided-wiring-heading">Pin Wiring Checklist</h3>
+          <span class="section-tag">pin → pin</span>
+        </div>
+        <ul id="guided-wiring-list" class="wiring-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="code-card" aria-labelledby="guided-code-title">
+        <div class="code-toolbar">
+          <div class="code-heading">
+            <span class="code-led" aria-hidden="true"></span>
+            <h3 id="guided-code-title">hal.py — shared HAT pin map</h3>
+          </div>
+          <div class="code-actions">
+            <button id="btn-code-instant" class="mini-btn" type="button" title="Show the complete code sample">
+              Show Full Code
+            </button>
+            <button id="btn-code-copy" class="mini-btn copy-btn" type="button" title="Copy code to clipboard">
+              Copy
+            </button>
+          </div>
+        </div>
+        <pre class="code-block"><code id="guided-code-body" class="language-python"># edge-rpi/hal.py - one BCM pin map for the whole Hanback HAT
+PIN_DHT11, PIN_DUST_LED, ADC_CH_DUST, I2C_LCD_ADDR = 4, 17, 0, 0x27
+PIN_RELAY, PIN_BUZZER, PIN_LED_R, PIN_LED_G, PIN_LED_B = 24, 12, 5, 6, 13
+PIN_BUTTON = 22
+# D04 in the wiring table means BCM GPIO 4, not physical header pin 4.</code></pre>
+      </section>
+    </section>
+
+    <!-- FREE 3D EXPLORER ==================================== -->
+    <section id="explorer-panel" class="panel-view explorer-panel hidden" aria-label="Free 3D part explorer">
+      <div class="part-header">
+        <div class="part-meta-row">
+          <span id="part-category-badge" class="category-badge">Controller</span>
+          <div id="part-reqs" class="req-list" aria-label="Requirement tags">
+            <span class="req-pill">R1</span>
+            <span class="req-pill">R2</span>
+            <span class="req-pill">R3</span>
+            <span class="req-pill">R4</span>
+            <span class="req-pill">R5</span>
+            <span class="req-pill">R9</span>
+          </div>
+        </div>
+        <h2 id="part-title" class="part-title">
+          Raspberry Pi 4 + Hanback IoT Smart Server Plus HAT
+        </h2>
+      </div>
+
+      <div class="inspector-tabs" role="tablist" aria-label="Part information">
+        <button
+          class="tab-btn is-active"
+          type="button"
+          role="tab"
+          data-tab="overview"
+          aria-selected="true"
+          aria-controls="tab-overview"
+        >
+          Overview &amp; How It Works
+        </button>
+        <button
+          class="tab-btn"
+          type="button"
+          role="tab"
+          data-tab="wiring"
+          aria-selected="false"
+          aria-controls="tab-wiring"
+        >
+          Wiring &amp; Pins
+        </button>
+        <button
+          class="tab-btn"
+          type="button"
+          role="tab"
+          data-tab="code"
+          aria-selected="false"
+          aria-controls="tab-code"
+        >
+          Component Code
+        </button>
+      </div>
+
+      <div class="tab-panes">
+        <section id="tab-overview" class="tab-pane is-active" role="tabpanel" data-pane="overview">
+          <p id="part-summary" class="part-summary">
+            The Raspberry Pi 4 is the lab brain, and the Hanback HAT turns its GPIO header
+            into tidy 3V3, 5V, I2C, SPI and digital connectors. We use it to read every
+            sensor, drive every actuator and publish encrypted MQTTS telemetry without a
+            nest of loose breadboard pins.
+          </p>
+          <div class="part-safety">
+            <div class="card-heading">
+              <span class="card-icon amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 3.5L21 20H3L12 3.5z" />
+                  <path d="M12 9.5v4.5M12 17h.01" />
+                </svg>
+              </span>
+              <h3>Safety Notes</h3>
+            </div>
+            <p id="part-safety">
+              Raspberry Pi GPIO is 3.3 V logic only. Never feed a 5 V signal into D04,
+              D05, D06, D12, D13, D17, D22 or D24; use the HAT ADC or a level divider for
+              5 V sensors.
+            </p>
+          </div>
+        </section>
+
+        <section id="tab-wiring" class="tab-pane hidden" role="tabpanel" data-pane="wiring">
+          <div class="table-wrap">
+            <table id="part-pins-table">
+              <thead>
+                <tr>
+                  <th scope="col">Part pin</th>
+                  <th scope="col">HAT pin</th>
+                  <th scope="col">BCM</th>
+                  <th scope="col">Role</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="tab-code" class="tab-pane hidden" role="tabpanel" data-pane="code">
+          <div class="code-subtabs" role="group" aria-label="Component code language">
+            <button id="btn-code-python" class="subtab is-active" type="button" aria-pressed="true">
+              Python
+            </button>
+            <button id="btn-code-backend" class="subtab" type="button" aria-pressed="false">
+              Backend
+            </button>
+            <button id="btn-inspector-copy" class="mini-btn copy-btn" type="button" title="Copy component code">
+              Copy
+            </button>
+          </div>
+          <pre class="code-block compact"><code id="part-code-body" class="language-python"># edge-rpi/hal.py - one BCM pin map for the whole Hanback HAT
+PIN_DHT11, PIN_DUST_LED, ADC_CH_DUST, I2C_LCD_ADDR = 4, 17, 0, 0x27
+PIN_RELAY, PIN_BUZZER, PIN_LED_R, PIN_LED_G, PIN_LED_B = 24, 12, 5, 6, 13
+PIN_BUTTON = 22</code></pre>
+        </section>
+      </div>
+
+      <!-- CLOSED-LOOP SIMULATOR ============================= -->
+      <section id="sim-box" class="sim-box" aria-labelledby="sim-heading">
+        <div class="sim-head">
+          <div class="sim-title-wrap">
+            <span class="live-pulse" aria-hidden="true"></span>
+            <h3 id="sim-heading">Closed-Loop Simulator</h3>
+          </div>
+          <span id="sim-mode-pill" class="sim-mode-pill">AUTO · R8</span>
+        </div>
+
+        <div id="sim-alert-banner" class="sim-alert-banner is-normal" role="status" aria-live="polite">
+          AIR QUALITY NORMAL
+        </div>
+
+        <div class="sim-control sim-control-dust">
+          <div class="sim-control-head">
+            <label for="slider-dust">Dust density</label>
+            <output id="val-dust" class="sim-value" for="slider-dust">42 µg/m³</output>
+          </div>
+          <input
+            id="slider-dust"
+            class="sim-slider"
+            type="range"
+            min="0"
+            max="800"
+            step="1"
+            value="42"
+            aria-label="Simulated dust density in micrograms per cubic metre"
+          />
+          <div class="sim-scale"><span>0</span><span class="alert-mark">Alert ≥ 600</span><span>800</span></div>
+        </div>
+
+        <div class="sim-control sim-control-temp">
+          <div class="sim-control-head">
+            <label for="slider-temp">Temperature</label>
+            <output id="val-temp" class="sim-value" for="slider-temp">24.5 °C</output>
+          </div>
+          <input
+            id="slider-temp"
+            class="sim-slider"
+            type="range"
+            min="18"
+            max="40"
+            step="0.1"
+            value="24.5"
+            aria-label="Simulated temperature in degrees Celsius"
+          />
+          <div class="sim-scale"><span>18 °C</span><span class="alert-mark">Overheat &gt; 33 °C</span><span>40 °C</span></div>
+        </div>
+
+        <div class="sim-control sim-control-hum">
+          <div class="sim-control-head">
+            <label for="slider-hum">Humidity</label>
+            <output id="val-hum" class="sim-value" for="slider-hum">48 %RH</output>
+          </div>
+          <input
+            id="slider-hum"
+            class="sim-slider"
+            type="range"
+            min="20"
+            max="90"
+            step="1"
+            value="48"
+            aria-label="Simulated relative humidity percent"
+          />
+          <div class="sim-scale"><span>20 %</span><span>Comfort band</span><span>90 %</span></div>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Simulator presets">
+          <button id="btn-preset-clean" class="preset-btn preset-clean" type="button">Clean Lab</button>
+          <button id="btn-preset-dust" class="preset-btn preset-dust" type="button">Dust Spike (&gt;600)</button>
+          <button id="btn-preset-heat" class="preset-btn preset-heat" type="button">Overheat (&gt;33°C)</button>
+        </div>
+
+        <div class="override-box">
+          <div class="override-head">
+            <div>
+              <h4>Downlink Override</h4>
+              <p>Publish a manual fan command over MQTTS.</p>
+            </div>
+            <span class="override-code">R7 · R8</span>
+          </div>
+          <div class="fan-controls" role="group" aria-label="Manual fan override">
+            <button id="btn-fan-on" class="fan-btn fan-on" type="button">Force Fan ON</button>
+            <button id="btn-fan-off" class="fan-btn fan-off" type="button">Force Fan OFF</button>
+            <button id="btn-fan-auto" class="fan-btn fan-auto is-active" type="button">Auto (R8)</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </aside>
+
+  <!-- =========================================================
+       GUIDED CAPTIONS
+       ========================================================= -->
+  <div id="caption-bar" class="caption-bar" aria-live="polite">
+    <span class="caption-label" aria-hidden="true">VOICE</span>
+    <p id="caption-text">
+      Welcome to the lab! This is the Raspberry Pi 4 on the Hanback IoT Smart Server Plus
+      HAT, the single board that will read our air and control our fan.
+    </p>
+  </div>
+
+  <!-- =========================================================
+       BOTTOM BAR: GUIDED PLAYER / FREE HUD
+       ========================================================= -->
+  <footer id="bottom-bar" class="bottom-bar" aria-label="Tutorial player and live telemetry">
+    <div id="player-controls" class="player-controls">
+      <div class="transport">
+        <button id="btn-prev-step" class="transport-btn" type="button" aria-label="Previous tutorial step" title="Previous step">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          <span>Prev</span>
+        </button>
+        <button id="btn-play-pause" class="play-btn" type="button" aria-label="Play tutorial">Play</button>
+        <button id="btn-next-step" class="transport-btn" type="button" aria-label="Next tutorial step" title="Next step">
+          <span>Next</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="timeline-block">
+        <div
+          id="timeline-track"
+          class="timeline-track"
+          role="slider"
+          tabindex="0"
+          aria-label="Tutorial chapter timeline"
+          aria-valuemin="1"
+          aria-valuemax="11"
+          aria-valuenow="1"
+          aria-valuetext="Step 1 of 11"
+        >
+          <div id="timeline-fill" class="timeline-fill" style="width: 9.09%"></div>
+          <div id="timeline-chapters" class="timeline-chapters"></div>
+        </div>
+        <div class="timeline-meta">
+          <span id="player-time" class="player-time">Step 1 of 11 · 0:00 / 2:04</span>
+          <span class="timeline-hint">Click a chapter to jump</span>
+        </div>
+      </div>
+
+      <div class="player-actions">
+        <label class="speed-wrap" for="select-speed">
+          <span>Speed</span>
+          <select id="select-speed" aria-label="Playback speed">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+          </select>
+        </label>
+        <button id="btn-voice" class="voice-btn" type="button" aria-pressed="false" title="Toggle voiceover narration">
+          Voice: OFF
+        </button>
+        <button id="btn-player-skip" class="player-skip-btn" type="button">
+          Skip to 3D <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- FREE MODE TELEMETRY HUD ============================= -->
+    <div id="free-hud" class="free-hud hidden" aria-label="Live telemetry">
+      <div class="hud-title">
+        <span class="live-pulse" aria-hidden="true"></span>
+        Live telemetry
+      </div>
+
+      <div class="hud-badges">
+        <div class="hud-badge hud-dust">
+          <span class="hud-label">Dust</span>
+          <strong id="hud-dust">42</strong>
+          <span class="hud-unit">µg/m³</span>
+        </div>
+        <div class="hud-badge hud-temp">
+          <span class="hud-label">Temp</span>
+          <strong id="hud-temp">24.5</strong>
+          <span class="hud-unit">°C</span>
+        </div>
+        <div class="hud-badge hud-hum">
+          <span class="hud-label">Humidity</span>
+          <strong id="hud-hum">48</strong>
+          <span class="hud-unit">%RH</span>
+        </div>
+        <div class="hud-badge hud-fan">
+          <span class="hud-label">Fan</span>
+          <strong id="hud-fan">OFF</strong>
+        </div>
+        <div class="hud-badge hud-rgb">
+          <span class="hud-label">RGB</span>
+          <strong id="hud-rgb">GREEN</strong>
+        </div>
+        <div class="hud-badge hud-buzzer">
+          <span class="hud-label">Buzzer</span>
+          <strong id="hud-buzzer">OFF</strong>
+        </div>
+        <div class="hud-badge hud-mode">
+          <span class="hud-label">Mode</span>
+          <strong id="hud-mode">AUTO</strong>
+        </div>
+      </div>
+
+      <button id="btn-replay-guided" class="replay-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M4 11a8 8 0 1 0 2.34-5.66" />
+          <path d="M4 4v7h7" />
+        </svg>
+        Replay Video Tutorial
+      </button>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript-banner">
+      This 3D digital twin needs JavaScript. Enable it and reload to explore the AIU lab build.
+    </div>
+  </noscript>
+
+  <script type="module" src="./js/sceneApp.js"></script>
+</body>
+</html>

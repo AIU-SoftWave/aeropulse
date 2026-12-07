@@ -66,6 +66,7 @@ client.on('message', (topic, payload) => {
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use('/3d', express.static(path.resolve(__dirname, '../digital-twin-3d')));
 app.use(express.static(path.resolve(__dirname, '../dashboard/public')));
 
 app.get('/api/health', (_req, res) => {
