@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroPulse — Autonomous Lab Air Quality IoT Platform</title>
+  <meta name="description" content="AeroPulse CSE 464 Autonomous Lab Air Quality Sensing & Closed-Loop Ventilation IoT Platform by AIU-SoftWave." />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <!-- Optional Chart.js CDN (dashboard.js automatically uses its built-in HTML5 Canvas chart engine if offline) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script defer src="/static/wiring.js"></script>
+  <script defer src="/static/dashboard.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- ====================================================================== -->
+  <!-- TOP HEADER & NAVIGATION                                                -->
+  <!-- ====================================================================== -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#apLogoGrad)" stroke="rgba(56,189,248,0.45)" stroke-width="1.5" />
+            <path d="M8 22h5.5l2.8-8 4.2 14 3.4-9.5L26 22h6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="31.5" cy="12" r="2.6" fill="#10b981" />
+            <defs>
+              <linearGradient id="apLogoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0f172a" />
+                <stop offset="1" stop-color="#1e293b" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>AeroPulse</h1>
+            <span class="device-tag" id="header-device-id">pi-01</span>
+          </div>
+          <p class="brand-subtitle">AIU-SoftWave &middot; CSE 464 Lab Air Quality IoT</p>
+        </div>
+      </div>
+
+      <div class="status-pills" aria-live="polite">
+        <div class="pill pill-conn is-connecting" id="pill-connection" title="WebSocket & Raspberry Pi LWT connectivity">
+          <span class="pill-dot"></span>
+          <span class="pill-label" id="pill-connection-text">Connecting...</span>
+        </div>
+
+        <div class="pill pill-hw" id="pill-hw-mode" title="Active Hardware Abstraction Layer (HARDWARE_MODE)">
+          <span class="pill-k">HAL</span>
+          <span class="pill-v" id="pill-hw-mode-text">SIM</span>
+        </div>
+
+        <div class="pill pill-aqi is-good" id="pill-aqi-hero" title="Current 3-level AQI state from Rules Engine">
+          <span class="pill-k">AQI</span>
+          <span class="pill-v" id="pill-aqi-hero-text">GOOD</span>
+        </div>
+
+        <button
+          type="button"
+          class="btn-sound"
+          id="btn-sound-toggle"
+          aria-pressed="false"
+          title="Toggle virtual buzzer audio (Web Audio API, muted by default)"
+        >
+          <svg class="sound-icon sound-icon-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <svg class="sound-icon sound-icon-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="btn-sound-text">Beep: OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist" aria-label="AeroPulse Views">
+      <div class="tab-nav-inner">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="tab-sim" data-tab="tab-sim" id="nav-tab-sim">
+          <span class="tab-num">01</span>
+          <span class="tab-name">Visual Kit Simulator</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-dashboard" data-tab="tab-dashboard" id="nav-tab-dashboard">
+          <span class="tab-num">02</span>
+          <span class="tab-name">Live Dashboard &amp; Control</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-wiring" data-tab="tab-wiring" id="nav-tab-wiring">
+          <span class="tab-num">03</span>
+          <span class="tab-name">Wiring &amp; Milestones</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-shell" id="app-main">
+    <!-- ==================================================================== -->
+    <!-- TAB 1: VISUAL KIT SIMULATOR (Issue #10)                              -->
+    <!-- ==================================================================== -->
+    <section class="tab-panel is-active" id="tab-sim" role="tabpanel" aria-labelledby="nav-tab-sim">
+      <div class="sim-layout">
+        <!-- Left Column: Interactive SVG Digital Twin + Closed-Loop Explainer -->
+        <div class="sim-stage-col">
+          <article class="glass-card kit-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hanback <code>IoT Smart Server Plus</code> Digital Twin</h2>
+                <p class="card-subtitle">Live 4-layer closed-loop twin &mdash; click the virtual <code>SWITCH (D22)</code> button on the board to toggle local override</p>
+              </div>
+              <div class="kit-badges">
+                <span class="micro-badge" id="sim-mode-badge">MODE: AUTO</span>
+                <span class="micro-badge micro-badge-cyan" id="sim-power-badge">340 mA</span>
+              </div>
+            </div>
+
+            <div class="kit-svg-wrap" id="kit-svg-wrap">
+              <svg
+                id="kit-twin-svg"
+                viewBox="0 0 920 560"
+                role="img"
+                aria-label="Interactive digital twin of the Hanback IoT Smart Server Plus Raspberry Pi HAT and 8 connected modules"
+              >
+                <defs>
+                  <linearGradient id="pcbGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#171e2e" />
+                    <stop offset="100%" stop-color="#0b101b" />
+                  </linearGradient>
+                  <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#94a3b8" />
+                    <stop offset="45%" stop-color="#cbd5e1" />
+                    <stop offset="100%" stop-color="#64748b" />
+                  </linearGradient>
+                  <linearGradient id="relayBlue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2563eb" />
+                    <stop offset="100%" stop-color="#1d4ed8" />
+                  </linearGradient>
+                  <linearGradient id="dhtBlue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#0284c7" />
+                  </linearGradient>
+                  <radialGradient id="rgbAuraGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.95" id="rgb-aura-stop-0" />
+                    <stop offset="45%" stop-color="#10b981" stop-opacity="0.35" id="rgb-aura-stop-1" />
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0" id="rgb-aura-stop-2" />
+                  </radialGradient>
+                  <radialGradient id="dustHazeGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.72" />
+                    <stop offset="65%" stop-color="#ef4444" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+                  </radialGradient>
+                  <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Subtle workbench frame -->
+                <rect x="8" y="8" width="904" height="544" rx="18" fill="#090f1d" stroke="rgba(148,163,184,0.14)" stroke-width="1.2" />
+
+                <!-- ========================================================== -->
+                <!-- ANIMATED SIGNAL TRACES (HAT <-> 8 MODULES)                 -->
+                <!-- ========================================================== -->
+                <g class="sim-traces" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <!-- Dust Sensor (A0 + D17) -->
+                  <path class="trace-base" d="M225 104 H292 V188 H320" stroke="#38bdf8" />
+                  <path class="trace-pulse" id="trace-dust" d="M225 104 H292 V188 H320" stroke="#38bdf8" />
+                  <!-- DHT11 (D04) -->
+                  <path class="trace-base" d="M225 224 H320" stroke="#60a5fa" />
+                  <path class="trace-pulse" id="trace-dht" d="M225 224 H320" stroke="#60a5fa" />
+                  <!-- PIR (D27) -->
+                  <path class="trace-base" d="M225 344 H320" stroke="#22d3ee" />
+                  <path class="trace-pulse" id="trace-pir" d="M225 344 H320" stroke="#22d3ee" />
+                  <!-- Push Button (D22) -->
+                  <path class="trace-base" d="M225 462 H292 V388 H320" stroke="#a78bfa" />
+                  <path class="trace-pulse" id="trace-btn" d="M225 462 H292 V388 H320" stroke="#a78bfa" />
+
+                  <!-- DC Motor Fan (D18/D23) -->
+                  <path class="trace-base" d="M600 188 H632 V104 H692" stroke="#10b981" />
+                  <path class="trace-pulse" id="trace-fan" d="M600 188 H632 V104 H692" stroke="#10b981" />
+                  <!-- 5V Relay (D24) -->
+                  <path class="trace-base" d="M600 228 H692" stroke="#f59e0b" />
+                  <path class="trace-pulse" id="trace-relay" d="M600 228 H692" stroke="#f59e0b" />
+                  <!-- RGB LED (D05/D06/D13) -->
+                  <path class="trace-base" d="M600 344 H692" stroke="#34d399" />
+                  <path class="trace-pulse" id="trace-rgb" d="M600 344 H692" stroke="#34d399" />
+                  <!-- Buzzer (D12) -->
+                  <path class="trace-base" d="M600 388 H632 V462 H692" stroke="#fb7185" />
+                  <path class="trace-pulse" id="trace-buzzer" d="M600 388 H632 V462 H692" stroke="#fb7185" />
+                </g>
+
+                <!-- ========================================================== -->
+                <!-- CENTER PCB: HANBACK IoT SMART SERVER PLUS HAT              -->
+                <!-- ========================================================== -->
+                <g id="hat-pcb">
+                  <!-- PCB body -->
+                  <rect x="320" y="96" width="280" height="368" rx="16" fill="url(#pcbGrad)" stroke="#334155" stroke-width="2" />
+                  <rect x="328" y="104" width="264" height="352" rx="11" fill="none" stroke="rgba(56,189,248,0.14)" stroke-dasharray="4 4" />
+
+                  <!-- Mounting holes -->
+                  <circle cx="338" cy="114" r="5" fill="#090f1d" stroke="#eab308" stroke-width="2" />
+                  <circle cx="582" cy="114" r="5" fill="#090f1d" stroke="#eab308" stroke-width="2" />
+                  <circle cx="338" cy="446" r="5" fill="#090f1d" stroke="#eab308" stroke-width="2" />
+                  <circle cx="582" cy="446" r="5" fill="#090f1d" stroke="#eab308" stroke-width="2" />
+
+                  <!-- Silkscreen Title -->
+                  <text x="460" y="128" text-anchor="middle" class="pcb-brand">HANBACK ELECTRONICS</text>
+                  <text x="460" y="146" text-anchor="middle" class="pcb-title">IoT Smart Server Plus HAT</text>
+                  <text x="460" y="162" text-anchor="middle" class="pcb-sub">Raspberry Pi 40-Pin &middot; 8-Ch ADC &middot; 3.3V Logic</text>
+
+                  <!-- Power Subsystem strip (5V DC, F1, SW1 ON, LED2 PWR) -->
+                  <g transform="translate(342, 174)">
+                    <rect width="236" height="34" rx="7" fill="#0f172a" stroke="#1e293b" />
+                    <text x="10" y="14" class="pcb-micro">5V DC &middot; F1</text>
+                    <text x="10" y="26" class="pcb-micro-accent">SW1: ON &rarr;</text>
+                    <rect x="88" y="8" width="46" height="18" rx="4" fill="#1e293b" stroke="#475569" />
+                    <rect x="112" y="10" width="20" height="14" rx="3" fill="#10b981" />
+                    <circle cx="156" cy="17" r="4.5" fill="#10b981" filter="url(#glowSoft)" id="hat-pwr-led" />
+                    <text x="166" y="20" class="pcb-micro">LED2 PWR</text>
+                  </g>
+
+                  <!-- Left Pin Header Strip (Sensors + Input) -->
+                  <g transform="translate(334, 218)">
+                    <rect width="114" height="150" rx="8" fill="#0f172a" stroke="#1e293b" />
+                    <text x="57" y="15" text-anchor="middle" class="pcb-header-lbl">SENSORS / ADC</text>
+                    <g class="pin-row" transform="translate(8, 24)">
+                      <circle cx="6" cy="6" r="4" fill="#38bdf8" />
+                      <text x="16" y="10" class="pcb-pin-txt">A0 (V,G,S) + D17</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 52)">
+                      <circle cx="6" cy="6" r="4" fill="#60a5fa" />
+                      <text x="16" y="10" class="pcb-pin-txt">D04 (DHT11)</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 80)">
+                      <circle cx="6" cy="6" r="4" fill="#22d3ee" />
+                      <text x="16" y="10" class="pcb-pin-txt">D27 (PIR IN)</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 108)">
+                      <circle cx="6" cy="6" r="4" fill="#a78bfa" />
+                      <text x="16" y="10" class="pcb-pin-txt">D22 (SWITCH)</text>
+                    </g>
+                    <text x="57" y="140" text-anchor="middle" class="pcb-rail-txt">5V &middot; 3V3 &middot; GND</text>
+                  </g>
+
+                  <!-- Right Pin Header Strip (Actuators) -->
+                  <g transform="translate(472, 218)">
+                    <rect width="114" height="150" rx="8" fill="#0f172a" stroke="#1e293b" />
+                    <text x="57" y="15" text-anchor="middle" class="pcb-header-lbl">ACTUATORS</text>
+                    <g class="pin-row" transform="translate(8, 24)">
+                      <circle cx="6" cy="6" r="4" fill="#10b981" />
+                      <text x="16" y="10" class="pcb-pin-txt">D18 PWM / D23</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 52)">
+                      <circle cx="6" cy="6" r="4" fill="#f59e0b" />
+                      <text x="16" y="10" class="pcb-pin-txt">D24 (RELAY)</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 80)">
+                      <circle cx="6" cy="6" r="4" fill="#34d399" />
+                      <text x="16" y="10" class="pcb-pin-txt">D05 / D06 / D13</text>
+                    </g>
+                    <g class="pin-row" transform="translate(8, 108)">
+                      <circle cx="6" cy="6" r="4" fill="#fb7185" />
+                      <text x="16" y="10" class="pcb-pin-txt">D12 (BUZZER)</text>
+                    </g>
+                    <text x="57" y="140" text-anchor="middle" class="pcb-rail-txt">5V &middot; 3V3 &middot; GND</text>
+                  </g>
+
+                  <!-- Center Live AQI Core Chip -->
+                  <g transform="translate(342, 378)">
+                    <rect width="236" height="68" rx="10" fill="#0b1220" stroke="#334155" id="hat-core-box" />
+                    <text x="14" y="20" class="pcb-micro">MQTT+TLS :8883</text>
+                    <text x="222" y="20" text-anchor="end" class="pcb-micro-accent" id="svg-hat-aqi">AQI: GOOD</text>
+                    <text x="14" y="40" class="pcb-chip-val" id="svg-hat-summary">PM2.5 14.2 &middot; 24.0&deg;C &middot; 48%</text>
+                    <text x="14" y="57" class="pcb-micro" id="svg-hat-bus">SPI0(D07-D11) ADC &middot; I2C1(D02-D03) Free</text>
+                  </g>
+                </g>
+
+                <!-- ========================================================== -->
+                <!-- LEFT MODULES (SENSORS & LOCAL INPUT)                       -->
+                <!-- ========================================================== -->
+
+                <!-- 1. Sharp GP2Y1010 Optical Dust Sensor (A0 + D17) -->
+                <g class="kit-module" id="mod-dust" transform="translate(24, 34)">
+                  <rect width="201" height="114" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">Sharp GP2Y1010 Dust</text>
+                  <text x="187" y="22" text-anchor="end" class="mod-pin-tag">A0 + D17</text>
+
+                  <!-- Silver metal housing -->
+                  <rect x="14" y="34" width="70" height="62" rx="6" fill="url(#metalGrad)" stroke="#475569" stroke-width="1.2" />
+                  <!-- Optical lens aperture -->
+                  <circle cx="49" cy="65" r="16" fill="#0f172a" stroke="#334155" stroke-width="2" />
+                  <circle cx="49" cy="65" r="8" fill="#1e293b" />
+                  <!-- Dynamic dust haze cloud overlay -->
+                  <g id="svg-dust-haze" opacity="0.12">
+                    <circle cx="49" cy="65" r="24" fill="url(#dustHazeGrad)" />
+                    <circle cx="41" cy="59" r="2.2" fill="#fbbf24" class="dust-speck dust-speck-1" />
+                    <circle cx="57" cy="62" r="1.8" fill="#fb923c" class="dust-speck dust-speck-2" />
+                    <circle cx="47" cy="73" r="2.4" fill="#f87171" class="dust-speck dust-speck-3" />
+                    <circle cx="54" cy="54" r="1.6" fill="#fde047" class="dust-speck dust-speck-4" />
+                  </g>
+
+                  <text x="96" y="54" class="mod-metric-lbl">PM2.5</text>
+                  <text x="96" y="75" class="mod-metric-val" id="svg-pm25-val">14.2</text>
+                  <text x="155" y="75" class="mod-metric-unit">&micro;g/m&sup3;</text>
+                  <text x="96" y="95" class="mod-metric-sub" id="svg-dust-v">ADC A0: 0.671 V</text>
+                </g>
+
+                <!-- 2. DHT11 Temp & Humidity (D04) -->
+                <g class="kit-module" id="mod-dht11" transform="translate(24, 166)">
+                  <rect width="201" height="114" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">DHT11 Temp &amp; Hum</text>
+                  <text x="187" y="22" text-anchor="end" class="mod-pin-tag">D04 &middot; 3V3</text>
+
+                  <!-- Classic blue perforated grid housing -->
+                  <rect x="14" y="34" width="60" height="62" rx="6" fill="url(#dhtBlue)" stroke="#7dd3fc" stroke-width="1.2" />
+                  <g fill="#0c4a6e" opacity="0.72">
+                    <rect x="22" y="42" width="10" height="8" rx="1.5" />
+                    <rect x="36" y="42" width="10" height="8" rx="1.5" />
+                    <rect x="50" y="42" width="10" height="8" rx="1.5" />
+                    <rect x="22" y="55" width="10" height="8" rx="1.5" />
+                    <rect x="36" y="55" width="10" height="8" rx="1.5" />
+                    <rect x="50" y="55" width="10" height="8" rx="1.5" />
+                    <rect x="22" y="68" width="10" height="8" rx="1.5" />
+                    <rect x="36" y="68" width="10" height="8" rx="1.5" />
+                    <rect x="50" y="68" width="10" height="8" rx="1.5" />
+                    <rect x="22" y="81" width="10" height="7" rx="1.5" />
+                    <rect x="36" y="81" width="10" height="7" rx="1.5" />
+                    <rect x="50" y="81" width="10" height="7" rx="1.5" />
+                  </g>
+
+                  <text x="88" y="54" class="mod-metric-lbl">TEMP / HUMIDITY</text>
+                  <text x="88" y="75" class="mod-metric-val" id="svg-temp-val">24.0&deg;C</text>
+                  <text x="88" y="96" class="mod-metric-sub" id="svg-hum-val">48.0 %RH</text>
+
+                  <!-- Amber Fault Badge (hidden unless fault active) -->
+                  <g id="svg-dht-fault-badge" class="is-hidden" transform="translate(120, 82)">
+                    <rect width="70" height="20" rx="5" fill="#f59e0b" />
+                    <text x="35" y="14" text-anchor="middle" class="fault-badge-txt">FAULT</text>
+                  </g>
+                </g>
+
+                <!-- 3. PIR Motion Sensor (D27) -->
+                <g class="kit-module" id="mod-pir" transform="translate(24, 298)">
+                  <rect width="201" height="106" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">PIR Motion (J6)</text>
+                  <text x="187" y="22" text-anchor="end" class="mod-pin-tag">D27 &middot; 5V</text>
+
+                  <!-- White faceted dome + cyan pulse ring -->
+                  <circle cx="48" cy="64" r="26" fill="none" stroke="#22d3ee" stroke-width="2" class="pir-wave" id="svg-pir-wave" />
+                  <circle cx="48" cy="64" r="20" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" id="svg-pir-dome" />
+                  <polygon points="48,48 59,56 55,70 41,70 37,56" fill="none" stroke="#64748b" stroke-width="1" opacity="0.65" />
+                  <circle cx="48" cy="64" r="7" fill="#06b6d4" opacity="0.8" id="svg-pir-core" />
+
+                  <text x="88" y="52" class="mod-metric-lbl">OCCUPANCY</text>
+                  <text x="88" y="73" class="mod-metric-val" id="svg-pir-val">OCCUPIED</text>
+                  <text x="88" y="91" class="mod-metric-sub" id="svg-pir-sub">Active lab session</text>
+                </g>
+
+                <!-- 4. Push Button SWITCH (D22) - CLICKABLE -->
+                <g
+                  class="kit-module kit-button-clickable"
+                  id="mod-switch"
+                  transform="translate(24, 420)"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Press virtual Push Button SWITCH on D22"
+                >
+                  <rect width="201" height="106" rx="12" class="mod-card mod-card-interactive" />
+                  <text x="14" y="22" class="mod-name">Push Button (SWITCH)</text>
+                  <text x="187" y="22" text-anchor="end" class="mod-pin-tag">D22 &middot; 3V3</text>
+
+                  <!-- Tactile switch graphic -->
+                  <g id="svg-switch-cap" transform="translate(22, 38)">
+                    <rect width="52" height="52" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+                    <circle cx="26" cy="26" r="17" fill="#7c3aed" stroke="#c4b5fd" stroke-width="2" class="switch-cap-circle" />
+                    <circle cx="26" cy="26" r="7" fill="#ddd6fe" opacity="0.35" />
+                  </g>
+
+                  <text x="88" y="54" class="mod-metric-lbl">LOCAL OVERRIDE</text>
+                  <text x="88" y="74" class="mod-metric-val mod-val-purple">CLICK TO PRESS</text>
+                  <text x="88" y="92" class="mod-metric-sub" id="svg-switch-sub">POST /api/sim/button</text>
+                </g>
+
+                <!-- ========================================================== -->
+                <!-- RIGHT MODULES (ACTUATORS)                                  -->
+                <!-- ========================================================== -->
+
+                <!-- 5. DC Motor Ventilation Fan (D18 PWM + D23 DIR) -->
+                <g class="kit-module" id="mod-fan" transform="translate(692, 34)">
+                  <rect width="204" height="122" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">DC Motor Fan</text>
+                  <text x="190" y="22" text-anchor="end" class="mod-pin-tag">D18/D23</text>
+
+                  <!-- Fan shroud -->
+                  <circle cx="52" cy="74" r="34" fill="#0f172a" stroke="#334155" stroke-width="2.5" />
+                  <circle cx="52" cy="74" r="30" fill="none" stroke="rgba(16,185,129,0.28)" stroke-dasharray="6 4" id="svg-fan-ring" />
+                  <!-- Rotating multi-blade turbine -->
+                  <g transform="translate(52, 74)">
+                    <g id="svg-fan-blades" class="fan-blades">
+                      <path d="M0,-4 C9,-14 14,-24 4,-28 C-5,-30 -10,-18 -2,-4 Z" fill="#10b981" />
+                      <path d="M0,-4 C9,-14 14,-24 4,-28 C-5,-30 -10,-18 -2,-4 Z" fill="#34d399" transform="rotate(72)" />
+                      <path d="M0,-4 C9,-14 14,-24 4,-28 C-5,-30 -10,-18 -2,-4 Z" fill="#10b981" transform="rotate(144)" />
+                      <path d="M0,-4 C9,-14 14,-24 4,-28 C-5,-30 -10,-18 -2,-4 Z" fill="#34d399" transform="rotate(216)" />
+                      <path d="M0,-4 C9,-14 14,-24 4,-28 C-5,-30 -10,-18 -2,-4 Z" fill="#10b981" transform="rotate(288)" />
+                      <circle cx="0" cy="0" r="7" fill="#0f172a" stroke="#6ee7b7" stroke-width="2" />
+                    </g>
+                  </g>
+
+                  <text x="98" y="56" class="mod-metric-lbl">PWM DUTY</text>
+                  <text x="98" y="81" class="mod-metric-val" id="svg-fan-val">0%</text>
+                  <text x="98" y="102" class="mod-metric-sub" id="svg-fan-sub">Idle / Stopped</text>
+                </g>
+
+                <!-- 6. 5V Relay SRD-05VDC-SL-C (D24) -->
+                <g class="kit-module" id="mod-relay" transform="translate(692, 170)">
+                  <rect width="204" height="112" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">5V Relay (SRD-05V)</text>
+                  <text x="190" y="22" text-anchor="end" class="mod-pin-tag">D24 &middot; 5V</text>
+
+                  <!-- Blue relay block -->
+                  <rect x="14" y="34" width="68" height="62" rx="6" fill="url(#relayBlue)" stroke="#60a5fa" stroke-width="1.2" />
+                  <text x="48" y="50" text-anchor="middle" class="relay-silk">SRD-05V</text>
+                  <!-- Animated contact switch bar -->
+                  <circle cx="28" cy="76" r="3.5" fill="#e2e8f0" />
+                  <circle cx="68" cy="76" r="3.5" fill="#e2e8f0" />
+                  <line x1="28" y1="76" x2="64" y2="62" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" class="relay-arm" id="svg-relay-arm" />
+                  <!-- Indicator LED -->
+                  <circle cx="71" cy="44" r="4" fill="#334155" id="svg-relay-led" />
+
+                  <text x="94" y="56" class="mod-metric-lbl">EXHAUST COIL</text>
+                  <text x="94" y="77" class="mod-metric-val" id="svg-relay-val">OFF</text>
+                  <text x="94" y="96" class="mod-metric-sub" id="svg-relay-sub">Dry-contact open</text>
+                </g>
+
+                <!-- 7. RGB LED Module (D05 / D06 / D13) -->
+                <g class="kit-module" id="mod-rgb" transform="translate(692, 296)">
+                  <rect width="204" height="110" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">RGB LED (LD1)</text>
+                  <text x="190" y="22" text-anchor="end" class="mod-pin-tag">D05/06/13</text>
+
+                  <!-- Radial glowing aura + diffused dome -->
+                  <circle cx="48" cy="66" r="34" fill="url(#rgbAuraGrad)" id="svg-rgb-aura" />
+                  <circle cx="48" cy="66" r="16" fill="#10b981" stroke="#e2e8f0" stroke-width="1.8" id="svg-rgb-dome" />
+                  <circle cx="43" cy="60" r="4.5" fill="#ffffff" opacity="0.55" />
+
+                  <text x="94" y="54" class="mod-metric-lbl">STATUS LIGHT</text>
+                  <text x="94" y="76" class="mod-metric-val" id="svg-rgb-val">GREEN</text>
+                  <text x="94" y="94" class="mod-metric-sub" id="svg-rgb-sub">Clean air indicator</text>
+                </g>
+
+                <!-- 8. Buzzer Module (D12) -->
+                <g class="kit-module" id="mod-buzzer" transform="translate(692, 420)">
+                  <rect width="204" height="106" rx="12" class="mod-card" />
+                  <text x="14" y="22" class="mod-name">Buzzer Module</text>
+                  <text x="190" y="22" text-anchor="end" class="mod-pin-tag">D12 &middot; 3V3</text>
+
+                  <!-- Acoustic ripple rings -->
+                  <circle cx="48" cy="64" r="28" fill="none" stroke="#fb7185" stroke-width="1.8" class="buzzer-ring buzzer-ring-1" id="svg-buzzer-ring-1" />
+                  <circle cx="48" cy="64" r="34" fill="none" stroke="#fb7185" stroke-width="1.4" class="buzzer-ring buzzer-ring-2" id="svg-buzzer-ring-2" />
+                  <!-- Piezo body -->
+                  <circle cx="48" cy="64" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+                  <circle cx="48" cy="64" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
+
+                  <text x="94" y="54" class="mod-metric-lbl">AUDIBLE ALARM</text>
+                  <text x="94" y="74" class="mod-metric-val" id="svg-buzzer-val">QUIET</text>
+                  <text x="94" y="92" class="mod-metric-sub" id="svg-buzzer-sub">PWM alarm standby</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Live Closed-Loop Sense -> Think -> Act Explainer Banner -->
+            <div class="explainer-banner is-good" id="closed-loop-banner" aria-live="polite">
+              <div class="explainer-tag">SENSE &rarr; THINK &rarr; ACT</div>
+              <p class="explainer-text" id="closed-loop-text">
+                GOOD AQI: Lab air is clean (PM2.5 &lt; 35 &micro;g/m&sup3;, Humidity &lt; 65%, Temp &lt; 28&deg;C) &rarr; Fan 0%, Relay OFF, Green LED.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right Column: Lab Environment Controls & 5 Presets -->
+        <aside class="sim-controls-col">
+          <div class="rpi-sim-notice is-hidden" id="rpi-sim-notice">
+            <strong>Physical RPi Mode Active:</strong> <code>HARDWARE_MODE=rpi</code> reads live physical sensors from the HAT; simulator sliders/presets are ignored by <code>RPiAdapter</code>.
+          </div>
+
+          <article class="glass-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">1-Click Demo Scenario Presets</h3>
+                <p class="card-subtitle">Publishes via <code>POST /api/sim/preset</code> &rarr; <code>/sim/env</code></p>
+              </div>
+            </div>
+
+            <div class="preset-grid" id="preset-grid">
+              <button type="button" class="preset-btn preset-normal is-selected" data-preset="normal">
+                <span class="preset-title">Normal Lab</span>
+                <span class="preset-desc">Clean air baseline &middot; GOOD AQI</span>
+              </button>
+              <button type="button" class="preset-btn preset-danger" data-preset="soldering_spike">
+                <span class="preset-title">Soldering Dust Spike</span>
+                <span class="preset-desc">Rapid PM2.5 surge &rarr; Fan 100% + Alarm</span>
+              </button>
+              <button type="button" class="preset-btn preset-warn" data-preset="humid_crowded">
+                <span class="preset-title">Humid Crowded Lab</span>
+                <span class="preset-desc">High %RH &amp; Temp &rarr; MODERATE / POOR</span>
+              </button>
+              <button type="button" class="preset-btn preset-eco" data-preset="empty_eco">
+                <span class="preset-title">Empty Lab (Eco Mode)</span>
+                <span class="preset-desc">Unoccupied PIR &rarr; Fan 35%, Relay OFF</span>
+              </button>
+              <button type="button" class="preset-btn preset-fault" data-preset="sensor_fault">
+                <span class="preset-title">Sensor Fault Test</span>
+                <span class="preset-desc">Triggers fault badge &amp; alert tolerance</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="glass-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Room Physics Sliders</h3>
+                <p class="card-subtitle">Debounced 180ms &rarr; <code>POST /api/sim/env</code></p>
+              </div>
+              <span class="micro-badge" id="sim-sync-status">Ready</span>
+            </div>
+
+            <div class="slider-stack">
+              <div class="slider-group">
+                <div class="slider-label-row">
+                  <label for="slider-dust">Dust Injection Rate</label>
+                  <span class="mono-val" id="val-slider-dust">0.0 &micro;g/m&sup3;/tick</span>
+                </div>
+                <input type="range" id="slider-dust" min="0" max="35" step="0.5" value="0" />
+                <div class="slider-ticks"><span>0</span><span>12</span><span>24</span><span>35</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-label-row">
+                  <label for="slider-humidity">Humidity Target</label>
+                  <span class="mono-val" id="val-slider-humidity">48 %RH</span>
+                </div>
+                <input type="range" id="slider-humidity" min="30" max="90" step="1" value="48" />
+                <div class="slider-ticks"><span>30%</span><span>50%</span><span>65% Mod</span><span>75% Poor</span><span>90%</span></div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-label-row">
+                  <label for="slider-temp">Temperature Target</label>
+                  <span class="mono-val" id="val-slider-temp">24.0 &deg;C</span>
+                </div>
+                <input type="range" id="slider-temp" min="18" max="38" step="0.5" value="24" />
+                <div class="slider-ticks"><span>18&deg;C</span><span>24&deg;C</span><span>28&deg;C Mod</span><span>32&deg;C Poor</span><span>38&deg;C</span></div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Lab Occupancy (PIR <code>D27</code>)</span>
+                  <p class="toggle-sub">Unoccupied &ge; 60s in MODERATE activates Eco Mode</p>
+                </div>
+                <label class="switch-control">
+                  <input type="checkbox" id="toggle-occupied" checked />
+                  <span class="switch-track">
+                    <span class="switch-thumb"></span>
+                  </span>
+                  <span class="switch-text" id="val-toggle-occupied">Occupied</span>
+                </label>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card compact-card">
+            <div class="threshold-mini-grid">
+              <div class="th-cell th-good">
+                <span class="th-name">GOOD</span>
+                <span class="th-rule">PM2.5 &lt; 35 &middot; Fan 0%</span>
+              </div>
+              <div class="th-cell th-mod">
+                <span class="th-name">MODERATE</span>
+                <span class="th-rule">&ge;35 / &ge;65% / &ge;28&deg;C &middot; 60% (35% Eco)</span>
+              </div>
+              <div class="th-cell th-poor">
+                <span class="th-name">POOR</span>
+                <span class="th-rule">&ge;75 / &ge;75% / &ge;32&deg;C &middot; 100% + Alarm</span>
+              </div>
+            </div>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- TAB 2: LIVE MONITORING DASHBOARD & CONTROL (Issue #11)               -->
+    <!-- ==================================================================== -->
+    <section class="tab-panel" id="tab-dashboard" role="tabpanel" aria-labelledby="nav-tab-dashboard">
+      <!-- Device Health & Monitoring Bar -->
+      <article class="glass-card health-strip" aria-label="Device Health and Monitoring">
+        <div class="health-item">
+          <span class="health-label">Pi Status (LWT)</span>
+          <span class="health-val is-online" id="health-online">ONLINE</span>
+        </div>
+        <div class="health-item">
+          <span class="health-label">Hardware Mode</span>
+          <span class="health-val mono" id="health-hw-mode">SIM</span>
+        </div>
+        <div class="health-item">
+          <span class="health-label">Node Uptime</span>
+          <span class="health-val mono" id="health-uptime">00:00</span>
+        </div>
+        <div class="health-item">
+          <span class="health-label">Messages Rx</span>
+          <span class="health-val mono" id="health-msg-count">0</span>
+        </div>
+        <div class="health-item">
+          <span class="health-label">Avg Cmd Latency</span>
+          <span class="health-val mono" id="health-latency">&mdash; ms</span>
+        </div>
+        <div class="health-item">
+          <span class="health-label">Current / 10Ah UPS</span>
+          <span class="health-val mono" id="health-power">&mdash; mA (&mdash; hrs)</span>
+        </div>
+      </article>
+
+      <!-- 6 Live KPI Cards -->
+      <div class="kpi-grid">
+        <article class="glass-card kpi-card kpi-aqi is-good" id="kpi-card-aqi">
+          <div class="kpi-top">
+            <span class="kpi-label">AQI Classification</span>
+            <span class="kpi-chip" id="kpi-mode-chip">AUTO</span>
+          </div>
+          <div class="kpi-value" id="kpi-aqi-value">GOOD</div>
+          <div class="kpi-sub" id="kpi-aqi-sub">Clean lab air &middot; Hysteresis FSM</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Particulate PM2.5</span>
+            <span class="kpi-chip mono" id="kpi-dust-v">0.600 V</span>
+          </div>
+          <div class="kpi-value mono"><span id="kpi-pm25-value">0.0</span> <span class="kpi-unit">&micro;g/m&sup3;</span></div>
+          <div class="kpi-sub" id="kpi-pm25-sub">Sharp GP2Y1010 &middot; Mod &ge;35 / Poor &ge;75</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Temperature</span>
+            <span class="kpi-chip">DHT11 D04</span>
+          </div>
+          <div class="kpi-value mono"><span id="kpi-temp-value">24.0</span> <span class="kpi-unit">&deg;C</span></div>
+          <div class="kpi-sub" id="kpi-temp-sub">Mod &ge;28&deg;C / Poor &ge;32&deg;C</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Relative Humidity</span>
+            <span class="kpi-chip">DHT11 D04</span>
+          </div>
+          <div class="kpi-value mono"><span id="kpi-hum-value">48.0</span> <span class="kpi-unit">%RH</span></div>
+          <div class="kpi-sub" id="kpi-hum-sub">Mod &ge;65% / Poor &ge;75%</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Lab Occupancy (PIR)</span>
+            <span class="kpi-chip kpi-chip-eco is-hidden" id="kpi-eco-badge">ECO MODE</span>
+          </div>
+          <div class="kpi-value" id="kpi-occ-value">Occupied</div>
+          <div class="kpi-sub" id="kpi-occ-sub">PIR D27 &middot; Eco after 60s empty</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Actuators &amp; Mode</span>
+            <span class="led-swatch is-green" id="kpi-led-swatch" title="RGB LED color"></span>
+          </div>
+          <div class="kpi-act-row">
+            <div class="act-pill"><span>Fan</span><strong class="mono" id="kpi-fan-val">0%</strong></div>
+            <div class="act-pill"><span>Relay</span><strong class="mono" id="kpi-relay-val">OFF</strong></div>
+            <div class="act-pill"><span>Buzzer</span><strong class="mono" id="kpi-buzzer-val">OFF</strong></div>
+          </div>
+          <div class="kpi-sub" id="kpi-act-sub">Mode: auto &middot; LED: green</div>
+        </article>
+      </div>
+
+      <!-- 2 Live + Historical Time-Series Charts -->
+      <div class="charts-grid">
+        <article class="glass-card chart-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">PM2.5 (&micro;g/m&sup3;) &amp; Ventilation Fan (%)</h3>
+              <p class="card-subtitle">Live history (<code>GET /api/history?limit=120</code>) with 35 &amp; 75 &micro;g/m&sup3; AQI thresholds</p>
+            </div>
+            <div class="chart-legend">
+              <span class="leg-item"><i class="leg-dot leg-cyan"></i>PM2.5</span>
+              <span class="leg-item"><i class="leg-dot leg-emerald"></i>Fan %</span>
+              <span class="leg-item"><i class="leg-line leg-amber"></i>35</span>
+              <span class="leg-item"><i class="leg-line leg-rose"></i>75</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-pm25-fan"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-card chart-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Temperature (&deg;C) &amp; Relative Humidity (%RH)</h3>
+              <p class="card-subtitle">Real-time thermal &amp; condensation monitoring streamed over <code>WS /ws/live</code></p>
+            </div>
+            <div class="chart-legend">
+              <span class="leg-item"><i class="leg-dot leg-amber"></i>Temp &deg;C</span>
+              <span class="leg-item"><i class="leg-dot leg-indigo"></i>Humidity %RH</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-temp-hum"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <!-- Remote Downlink Control Panel + Export CSV -->
+      <article class="glass-card override-card">
+        <div class="override-header">
+          <div>
+            <h3 class="card-title">Remote Downlink Control (<code>POST /api/override</code>)</h3>
+            <p class="card-subtitle">Publishes authenticated QoS 1 commands over TLS 1.2/1.3 to <code>lab/airquality/pi-01/cmd</code> &middot; Auto-expires after 120s</p>
+          </div>
+          <div class="override-actions-right">
+            <span class="override-countdown is-hidden" id="override-countdown-pill">
+              OVERRIDE: <strong id="override-countdown-mode">FORCE_ON</strong> &middot; <span class="mono" id="override-countdown-sec">120s</span>
+            </span>
+            <a class="btn-export" href="/api/export/csv" download="aeropulse_telemetry.csv" id="btn-export-csv">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Export CSV</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="override-btn-row" id="override-btn-row">
+          <button type="button" class="ov-btn ov-auto is-active" data-override="auto">
+            <span class="ov-title">Auto Mode</span>
+            <span class="ov-sub">Return to AQI Rules FSM</span>
+          </button>
+          <button type="button" class="ov-btn ov-on" data-override="force_on">
+            <span class="ov-title">Force Fan 100%</span>
+            <span class="ov-sub">Relay ON &middot; Blue LED (2m)</span>
+          </button>
+          <button type="button" class="ov-btn ov-off" data-override="force_off">
+            <span class="ov-title">Force Fan OFF</span>
+            <span class="ov-sub">Relay OFF &middot; Blue LED (2m)</span>
+          </button>
+          <button type="button" class="ov-btn ov-mute" data-override="silence_buzzer">
+            <span class="ov-title">Silence Buzzer (2m)</span>
+            <span class="ov-sub">Keep auto fan &middot; Mute alarm</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Bottom Split: Alerts Feed + Live MQTT over TLS Packet Inspector -->
+      <div class="dash-bottom-grid">
+        <article class="glass-card feed-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">System Alerts Feed</h3>
+              <p class="card-subtitle">AQI escalations, PIR Eco transitions, overrides &amp; sensor faults</p>
+            </div>
+            <span class="micro-badge" id="alerts-count-badge">0 events</span>
+          </div>
+          <ul class="alerts-list" id="alerts-list" aria-live="polite">
+            <li class="empty-placeholder">Waiting for telemetry and alert events...</li>
+          </ul>
+        </article>
+
+        <article class="glass-card inspector-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Live MQTT over TLS Packet Inspector</h3>
+              <p class="card-subtitle">Port <code>8883</code> &middot; QoS 1 JSON frames (last 40 buffered)</p>
+            </div>
+            <div class="inspector-controls">
+              <button type="button" class="mini-ctrl-btn" id="btn-mqtt-pause" aria-pressed="false">Pause</button>
+              <button type="button" class="mini-ctrl-btn" id="btn-mqtt-clear">Clear</button>
+            </div>
+          </div>
+          <div class="mqtt-stream" id="mqtt-stream" aria-live="off">
+            <div class="empty-placeholder">Listening for MQTT frames on <code>lab/airquality/pi-01/#</code>...</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- TAB 3: INTERACTIVE WIRING DIAGRAM & MILESTONE TRACKER (Issue #12)    -->
+    <!-- ==================================================================== -->
+    <section class="tab-panel" id="tab-wiring" role="tabpanel" aria-labelledby="nav-tab-wiring">
+      <!-- Mandatory Electrical Safety Ribbon -->
+      <div class="safety-ribbon" role="note">
+        <div class="safety-pill"><strong>3.3V GPIO LOGIC:</strong> Never feed 5V directly into Pi GPIO pins (<code>D00&ndash;D27</code>).</div>
+        <div class="safety-pill"><strong>POWER OFF FIRST:</strong> Slide HAT <code>SW1</code> OFF &amp; unplug 5V DC before moving jumper wires.</div>
+        <div class="safety-pill"><strong>NO 220V AC MAINS:</strong> Relay <code>SRD-05VDC-SL-C</code> switches dry-contact / low-voltage DC loads only.</div>
+        <div class="safety-pill"><strong>LOCKED BUSES:</strong> <code>D00&ndash;D03</code> (EEPROM/I2C), <code>D07&ndash;D11</code> (SPI ADC), <code>D14&ndash;D15</code> (UART) are reserved.</div>
+      </div>
+
+      <!-- Interactive HAT Pin Wiring Workspace -->
+      <div class="wiring-layout">
+        <!-- Left: Module Selector List -->
+        <aside class="glass-card wiring-sidebar">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">8 Kit Modules</h3>
+              <p class="card-subtitle">Click or hover to highlight wires</p>
+            </div>
+            <button type="button" class="mini-ctrl-btn" id="btn-wiring-show-all">Show All</button>
+          </div>
+          <div class="wiring-module-list" id="wiring-module-list"></div>
+        </aside>
+
+        <!-- Center: Interactive SVG HAT Pin-by-Pin Schematic -->
+        <article class="glass-card wiring-svg-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Interactive <code>IoT Smart Server Plus</code> HAT Pin Map</h2>
+              <p class="card-subtitle">Exact silkscreen rows (<code>A0&ndash;A7</code>, <code>D00&ndash;D27</code>, <code>5V</code>, <code>3V3</code>, <code>GND</code>, <code>SPI</code>, <code>I2C</code>) &mdash; amber pins are reserved/locked</p>
+            </div>
+            <div class="wiring-legend">
+              <span class="w-leg"><i class="w-dot w-used"></i>Assigned</span>
+              <span class="w-leg"><i class="w-dot w-locked"></i>Reserved / Locked</span>
+              <span class="w-leg"><i class="w-dot w-free"></i>Free Spare</span>
+            </div>
+          </div>
+          <div class="wiring-svg-container" id="wiring-svg-container"></div>
+        </article>
+
+        <!-- Right: Selected Module Wiring Detail Card -->
+        <aside class="glass-card wiring-detail-card" id="wiring-detail-card">
+          <!-- Populated dynamically by wiring.js -->
+        </aside>
+      </div>
+
+      <!-- Stage-by-Stage Milestone Tracker (M1-M6) & 5-Member Team Roster -->
+      <div class="roadmap-grid">
+        <article class="glass-card milestones-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Stage-by-Stage Delivery Roadmap (M1&ndash;M6)</h3>
+              <p class="card-subtitle">4-week CSE 464 guided-project milestones mapped to <code>R1&ndash;R10</code> and Issues <code>#1&ndash;#22</code></p>
+            </div>
+            <span class="micro-badge micro-badge-cyan">AIU-SoftWave/aeropulse</span>
+          </div>
+          <div class="milestone-list" id="milestone-tracker"></div>
+        </article>
+
+        <article class="glass-card roster-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Team Ownership Roster</h3>
+              <p class="card-subtitle"><code>@AIU-SoftWave/aeropulse-core</code> &middot; 5 Engineers</p>
+            </div>
+          </div>
+          <div class="roster-list" id="team-roster"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>AeroPulse &middot; Autonomous Lab Air Quality Sensing &amp; Closed-Loop Ventilation IoT Platform</span>
+    <span><code>AIU-SoftWave/aeropulse</code> &middot; CSE 464 &middot; MQTT over TLS 1.2/1.3 (<code>:8883</code>)</span>
+  </footer>
+
+  <!-- Toast notification host -->
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+</body>
+</html>

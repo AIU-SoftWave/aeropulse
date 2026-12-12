@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "author": "AeroPulse (AIU-SOFTWAVE)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": -200,
+      "left": -140,
+      "attrs": {
+        "temperature": "23.5",
+        "humidity": "46"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_dust",
+      "top": -60,
+      "left": -260,
+      "attrs": {
+        "value": "205"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_dust_ir",
+      "top": 40,
+      "left": -220,
+      "attrs": {
+        "color": "yellow",
+        "label": "Dust IR"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_dust",
+      "top": 85,
+      "left": -170,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir",
+      "top": 140,
+      "left": -290,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_override",
+      "top": 290,
+      "left": -250,
+      "attrs": {
+        "color": "blue",
+        "label": "D22 Override"
+      }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb",
+      "top": 280,
+      "left": 10,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_r",
+      "top": 235,
+      "left": -60,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_g",
+      "top": 235,
+      "left": 0,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_b",
+      "top": 235,
+      "left": 60,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -230,
+      "left": 160,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan",
+      "top": -40,
+      "left": 240,
+      "attrs": {
+        "color": "cyan",
+        "label": "Fan PWM"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan",
+      "top": 10,
+      "left": 180,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_fan",
+      "top": 70,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay",
+      "top": 200,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 310,
+      "left": 230,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+    ["pot_dust:VCC", "esp:3V3", "red", ["v0"]],
+    ["pot_dust:GND", "esp:GND.1", "black", ["v0"]],
+    ["pot_dust:SIG", "esp:34", "orange", ["v0"]],
+
+    ["esp:17", "r_dust:1", "gold", ["v0"]],
+    ["r_dust:2", "led_dust_ir:A", "gold", ["v0"]],
+    ["led_dust_ir:C", "esp:GND.1", "black", ["v0"]],
+
+    ["dht:VCC", "esp:3V3", "red", ["v0"]],
+    ["dht:GND", "esp:GND.1", "black", ["v0"]],
+    ["dht:SDA", "esp:4", "green", ["v0"]],
+
+    ["pir:VCC", "esp:5V", "red", ["v0"]],
+    ["pir:GND", "esp:GND.2", "black", ["v0"]],
+    ["pir:OUT", "esp:35", "purple", ["v0"]],
+
+    ["btn_override:1.l", "esp:32", "blue", ["v0"]],
+    ["btn_override:2.r", "esp:GND.1", "black", ["v0"]],
+
+    ["esp:25", "r_r:1", "red", ["v0"]],
+    ["r_r:2", "rgb:R", "red", ["v0"]],
+    ["esp:26", "r_g:1", "green", ["v0"]],
+    ["r_g:2", "rgb:G", "green", ["v0"]],
+    ["esp:27", "r_b:1", "blue", ["v0"]],
+    ["r_b:2", "rgb:B", "blue", ["v0"]],
+    ["rgb:COM", "esp:GND.1", "black", ["v0"]],
+
+    ["lcd:VCC", "esp:5V", "red", ["v0"]],
+    ["lcd:GND", "esp:GND.3", "black", ["v0"]],
+    ["lcd:SDA", "esp:21", "cyan", ["v0"]],
+    ["lcd:SCL", "esp:22", "magenta", ["v0"]],
+
+    ["esp:18", "r_fan:1", "cyan", ["v0"]],
+    ["r_fan:2", "led_fan:A", "cyan", ["v0"]],
+    ["led_fan:C", "esp:GND.3", "black", ["v0"]],
+
+    ["servo_fan:V+", "esp:5V", "red", ["v0"]],
+    ["servo_fan:GND", "esp:GND.3", "black", ["v0"]],
+    ["servo_fan:PWM", "esp:13", "orange", ["v0"]],
+
+    ["relay:VCC", "esp:5V", "red", ["v0"]],
+    ["relay:GND", "esp:GND.2", "black", ["v0"]],
+    ["relay:IN", "esp:23", "yellow", ["v0"]],
+
+    ["buzzer:1", "esp:GND.2", "black", ["v0"]],
+    ["buzzer:2", "esp:14", "pink", ["v0"]]
+  ],
+  "dependencies": {}
+}

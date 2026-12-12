@@ -1,0 +1,5 @@
+DHT sensor library
+Adafruit Unified Sensor
+ArduinoJson
+ESP32Servo
+LiquidCrystal I2C
