@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "author": "AeroPulse wire guide",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_dust",
+      "top": -40,
+      "left": -400,
+      "attrs": {
+        "value": "205"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "pot_dust:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_dust:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_dust:SIG",
+      "esp:34",
+      "orange",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

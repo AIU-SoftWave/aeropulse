@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "author": "AeroPulse wire guide",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_dust_ir",
+      "top": -20,
+      "left": 390,
+      "attrs": {
+        "color": "yellow",
+        "label": "Dust IR"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_dust",
+      "top": 60,
+      "left": 250,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:17",
+      "r_dust:1",
+      "gold",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_dust:2",
+      "led_dust_ir:A",
+      "gold",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_dust_ir:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

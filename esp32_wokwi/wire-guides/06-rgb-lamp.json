@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "author": "AeroPulse wire guide",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb",
+      "top": -40,
+      "left": -490,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_r",
+      "top": -140,
+      "left": -560,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_g",
+      "top": -140,
+      "left": -490,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_b",
+      "top": -140,
+      "left": -420,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:25",
+      "r_r:1",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_r:2",
+      "rgb:R",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:26",
+      "r_g:1",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_g:2",
+      "rgb:G",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:27",
+      "r_b:1",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_b:2",
+      "rgb:B",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "rgb:COM",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

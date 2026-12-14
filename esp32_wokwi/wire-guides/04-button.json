@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "author": "AeroPulse wire guide",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_override",
+      "top": -20,
+      "left": -380,
+      "attrs": {
+        "color": "blue",
+        "label": "D22 Override"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "btn_override:1.l",
+      "esp:32",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn_override:2.r",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}
